@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>VoiceCompanion — Lolita & Pushparaj</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,400&family=Nunito:wght@300;400;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --pri:#e91e8c;--lgt:#ff6ec7;--drk:#880e4f;
+  --glow:rgba(233,30,140,0.55);--sglow:rgba(233,30,140,0.13);
+  --grad:linear-gradient(135deg,#ff6ec7 0%,#e91e8c 55%,#9c1060 100%);
+}
+html,body{min-height:100vh;background:#04070e;color:#fff;
+  font-family:'Nunito','Noto Sans Devanagari',sans-serif;overflow-x:hidden;}
+
+.particle{position:fixed;border-radius:50%;pointer-events:none;animation:floatUp linear infinite;z-index:0;}
+@keyframes floatUp{0%{transform:translateY(100vh) scale(0);opacity:0;}8%{opacity:.4;}85%{opacity:.15;}100%{transform:translateY(-80px) scale(2);opacity:0;}}
+.bg-glow{position:fixed;top:30%;left:50%;transform:translateX(-50%);width:500px;height:500px;border-radius:50%;pointer-events:none;z-index:0;background:radial-gradient(circle,var(--sglow) 0%,transparent 68%);transition:background .7s ease;}
+
+/* Loading Screen */
+.loading-screen{position:fixed;inset:0;background:#04070e;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;}
+.loading-orb{width:100px;height:100px;border-radius:50%;background:var(--grad);box-shadow:0 0 60px var(--glow);animation:loadPulse 1.5s ease-in-out infinite;}
+@keyframes loadPulse{0%,100%{transform:scale(.9);opacity:.7}50%{transform:scale(1.1);opacity:1}}
+.loading-text{font-family:'Cormorant Garamond',serif;font-size:22px;color:rgba(255,255,255,.6);}
+
+.app{position:relative;z-index:10;display:flex;flex-direction:column;align-items:center;min-height:100vh;}
+.header{width:100%;max-width:520px;padding:18px 20px 0;display:flex;justify-content:space-between;align-items:center;}
+.brand-name{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;letter-spacing:1.5px;background:linear-gradient(90deg,var(--lgt),var(--pri));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.brand-sub{font-size:8px;color:rgba(255,255,255,.22);letter-spacing:3px;text-transform:uppercase;}
+.lang-switcher{background:rgba(255,255,255,.04);backdrop-filter:blur(14px);border-radius:30px;padding:4px 5px;display:flex;gap:3px;border:1px solid rgba(255,255,255,.07);}
+.lang-btn{padding:6px 13px;border-radius:24px;border:none;cursor:pointer;font-size:11px;font-family:inherit;font-weight:400;background:transparent;color:rgba(255,255,255,.38);transition:all .3s;}
+.lang-btn.active{font-weight:800;color:#fff;background:linear-gradient(135deg,var(--pri),var(--drk));box-shadow:0 3px 12px var(--glow);}
+
+.content{flex:1;display:flex;flex-direction:column;align-items:center;padding:16px 20px 10px;width:100%;max-width:520px;gap:16px;}
+
+.persona-row{display:flex;gap:10px;width:100%;}
+.persona-card{flex:1;padding:12px 14px;border-radius:18px;cursor:pointer;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.025);border:1.5px solid rgba(255,255,255,.06);backdrop-filter:blur(12px);transition:all .35s cubic-bezier(.4,0,.2,1);}
+.persona-card:hover{transform:translateY(-2px);}
+.persona-card.active{border-color:var(--pri);background:linear-gradient(135deg,var(--sglow),rgba(0,0,0,.15));}
+.persona-avatar{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;transition:box-shadow .4s;}
+.persona-name{font-size:14px;font-weight:800;color:rgba(255,255,255,.55);transition:color .3s;}
+.persona-card.active .persona-name{color:var(--lgt);}
+.persona-tag{font-size:10px;color:rgba(255,255,255,.28);font-family:'Cormorant Garamond',serif;font-style:italic;transition:color .3s;}
+.persona-card.active .persona-tag{color:var(--pri);}
+
+.orb-wrap{position:relative;width:210px;height:210px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ring-pulse{position:absolute;border-radius:50%;border:1.5px solid var(--pri);pointer-events:none;top:50%;left:50%;transform:translate(-50%,-50%);animation:ringOut 2s ease-out forwards;}
+@keyframes ringOut{0%{width:195px;height:195px;opacity:.75;}100%{width:480px;height:480px;opacity:0;}}
+.orb-core{width:190px;height:190px;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center;transition:background .6s;}
+.orb-shine{position:absolute;width:52%;height:52%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.27) 0%,transparent 70%);top:13%;left:18%;pointer-events:none;}
+.orb-emoji{font-size:44px;position:relative;z-index:1;}
+
+.persona-display{text-align:center;margin-top:-4px;}
+.persona-bigname{font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:700;letter-spacing:2px;background:linear-gradient(135deg,var(--lgt),var(--pri));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.status-txt{font-size:12px;color:var(--lgt);margin-top:4px;opacity:.7;min-height:18px;}
+
+.bubble-area{width:100%;display:flex;flex-direction:column;gap:10px;min-height:88px;}
+.bubble{backdrop-filter:blur(14px);animation:bIn .38s cubic-bezier(.34,1.56,.64,1) forwards;}
+@keyframes bIn{from{opacity:0;transform:scale(.75) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.b-user{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:18px;border-bottom-right-radius:4px;padding:11px 15px;align-self:flex-end;max-width:82%;}
+.b-ai{border-radius:18px;border-bottom-left-radius:4px;padding:11px 15px;align-self:flex-start;max-width:88%;}
+.b-label{font-size:9.5px;margin-bottom:4px;letter-spacing:.5px;font-weight:700;}
+.b-text{font-size:13.5px;line-height:1.65;color:rgba(255,255,255,.9);}
+.welcome-bbl{backdrop-filter:blur(14px);border-radius:20px;padding:15px 18px;text-align:center;animation:bIn .4s forwards;}
+.welcome-txt{font-size:13px;color:rgba(255,255,255,.72);line-height:1.75;}
+.welcome-sub{font-size:10.5px;margin-top:7px;opacity:.7;}
+
+.err-bar{background:rgba(255,60,60,.1);border:1px solid rgba(255,60,60,.28);border-radius:10px;padding:9px 14px;font-size:12px;color:rgba(255,150,150,.9);text-align:center;width:100%;display:none;}
+
+.btn-area{display:flex;flex-direction:column;align-items:center;gap:12px;padding-bottom:14px;}
+.btn-start{padding:16px 44px;border-radius:50px;border:none;cursor:pointer;color:#fff;font-size:15px;font-weight:800;font-family:inherit;letter-spacing:.8px;transition:all .3s;}
+.btn-start:hover{transform:scale(1.05);filter:brightness(1.12);}
+.btn-start:active{transform:scale(.96);}
+.btn-speak{padding:13px 28px;border-radius:50px;border:none;cursor:pointer;color:#fff;font-size:14px;font-weight:800;font-family:inherit;transition:all .25s;}
+.btn-speak:hover{transform:scale(1.04);}
+.btn-stop{padding:13px 22px;border-radius:50px;border:1.5px solid rgba(255,80,80,.3);cursor:pointer;background:rgba(255,50,50,.08);color:rgba(255,130,130,.9);font-size:13px;font-weight:700;font-family:inherit;backdrop-filter:blur(8px);transition:all .25s;}
+.btn-stop:hover{background:rgba(255,50,50,.15);}
+.status-pill{padding:12px 18px;border-radius:50px;backdrop-filter:blur(10px);font-size:13px;display:flex;align-items:center;gap:8px;}
+.dot{width:8px;height:8px;border-radius:50%;animation:dotP 1.2s ease-in-out infinite;}
+@keyframes dotP{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.6);opacity:1}}
+.btn-row{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;}
+.hint{font-size:9px;color:rgba(255,255,255,.13);letter-spacing:2px;text-transform:uppercase;text-align:center;}
+.secure-badge{font-size:9.5px;color:rgba(100,255,150,.5);display:flex;align-items:center;gap:4px;}
+.secure-dot{width:6px;height:6px;border-radius:50%;background:#4ade80;}
+
+@media(max-width:480px){
+  .orb-core{width:165px;height:165px;}
+  .orb-wrap{width:180px;height:180px;}
+  .persona-bigname{font-size:28px;}
+  .btn-start{padding:14px 34px;font-size:14px;}
+}
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div class="loading-screen" id="loadingScreen">
+  <div class="loading-orb"></div>
+  <div class="loading-text">VoiceCompanion shuru ho raha hai...</div>
+</div>
+
+<div class="bg-glow" id="bgGlow"></div>
+<div id="particles"></div>
+
+<div class="app" id="mainApp" style="opacity:0;transition:opacity .5s;">
+  <div class="header">
+    <div>
+      <div class="brand-name" id="brandName">VoiceCompanion</div>
+      <div class="brand-sub">AI · Human Experience</div>
+    </div>
+    <div class="lang-switcher">
+      <button class="lang-btn active" id="btnHindi" onclick="switchLang('hi-IN')">हिंदी</button>
+      <button class="lang-btn" id="btnEng" onclick="switchLang('en-IN')">English</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="persona-row">
+      <div class="persona-card active" id="cardLolita" onclick="switchPersona('lolita')">
+        <div class="persona-avatar" id="avLolita" style="background:linear-gradient(135deg,#ff6ec7,#e91e8c,#9c1060);">🌸</div>
+        <div>
+          <div class="persona-name" id="nmLolita">Lolita</div>
+          <div class="persona-tag" id="tgLolita">आपकी प्यारी सखी</div>
+        </div>
+      </div>
+      <div class="persona-card" id="cardPushparaj" onclick="switchPersona('pushparaj')">
+        <div class="persona-avatar" id="avPushparaj" style="background:linear-gradient(135deg,#64b5f6,#1976d2,#0d47a1);">⚡</div>
+        <div>
+          <div class="persona-name" id="nmPushparaj">Pushparaj</div>
+          <div class="persona-tag" id="tgPushparaj">आपका विश्वसनीय मित्र</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="orb-wrap" id="orbWrap">
+      <div class="orb-core" id="orbCore">
+        <div class="orb-shine"></div>
+        <div class="orb-emoji" id="orbEmoji">🌸</div>
+      </div>
+    </div>
+
+    <div class="persona-display">
+      <div class="persona-bigname" id="bigName">Lolita</div>
+      <div class="status-txt" id="statusTxt">बात करने के लिए तैयार...</div>
+    </div>
+
+    <div class="err-bar" id="errBar"></div>
+    <div class="bubble-area" id="bubbleArea"></div>
+
+    <div class="btn-area">
+      <div id="btnZone"></div>
+      <div style="display:flex;align-items:center;gap:14px;">
+        <span class="secure-badge"><span class="secure-dot"></span>🔒 API Secure</span>
+        <span class="hint">Chrome · Edge · Mic Required</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+//  IMPORTANT: API Key yahan NAHI hai!
+//  Netlify Function ke through secure call hoti hai.
+//  Browser mein koi key visible nahi hogi.
+// ════════════════════════════════════════════
+
+const PERSONAS = {
+  lolita:{
+    name:"Lolita",emoji:"🌸",gender:"female",
+    tagHi:"आपकी प्यारी सखी",tagEn:"Your Dear Companion",
+    pri:"#e91e8c",lgt:"#ff6ec7",drk:"#880e4f",
+    glow:"rgba(233,30,140,0.55)",sglow:"rgba(233,30,140,0.13)",
+    grad:"linear-gradient(135deg,#ff6ec7 0%,#e91e8c 55%,#9c1060 100%)",
+    orbGrad:"radial-gradient(circle at 30% 28%,#ff6ec7 0%,#e91e8c 45%,#880e4f 80%,#06060f 100%)",
+    pitch:1.22,rate:0.91,
+    voices:["zira","samantha","victoria","karen","moira","allison","ava","aria","google us english","female","woman","fiona"]
+  },
+  pushparaj:{
+    name:"Pushparaj",emoji:"⚡",gender:"male",
+    tagHi:"आपका विश्वसनीय मित्र",tagEn:"Your Trusted Friend",
+    pri:"#1976d2",lgt:"#64b5f6",drk:"#0d47a1",
+    glow:"rgba(25,118,210,0.55)",sglow:"rgba(25,118,210,0.13)",
+    grad:"linear-gradient(135deg,#64b5f6 0%,#1976d2 55%,#0d47a1 100%)",
+    orbGrad:"radial-gradient(circle at 30% 28%,#64b5f6 0%,#1976d2 45%,#0d47a1 80%,#06060f 100%)",
+    pitch:0.80,rate:0.90,
+    voices:["david","daniel","alex","mark","rishi","guy","oliver","tom","google uk english male","male","man","ryan"]
+  }
+};
+
+let curPersona="lolita",curLang="hi-IN",isActive=false,curStatus="idle";
+let messages=[],recognition=null,orbAngle=0,ringInterval=null;
+
+// Init
+window.addEventListener("load",()=>{
+  setTimeout(()=>{
+    document.getElementById("loadingScreen").style.display="none";
+    document.getElementById("mainApp").style.opacity="1";
+    initParticles();
+    requestAnimationFrame(animateOrb);
+    applyTheme();
+    showWelcomeBubble();
+    renderIdleBtn();
+    window.speechSynthesis.getVoices();
+    setTimeout(()=>window.speechSynthesis.getVoices(),500);
+  },1200);
+});
+
+function initParticles(){
+  const c=document.getElementById("particles");
+  for(let i=0;i<20;i++){
+    const d=document.createElement("div");
+    d.className="particle";
+    const sz=2+(i%3);
+    d.style.cssText=`width:${sz}px;height:${sz}px;left:${((i*23+5)%94)+3}%;bottom:0;animation-duration:${13+(i%8)}s;animation-delay:${(i*1.8)%11}s;opacity:.35;box-shadow:0 0 ${sz*3}px var(--glow);background:var(--pri);`;
+    c.appendChild(d);
+  }
+}
+
+function animateOrb(){
+  const cfg={idle:[0.028,0.03],listening:[0.22,0.13],thinking:[0.07,0.05],speaking:[0.25,0.15]};
+  const [spd,amp]=cfg[curStatus]||cfg.idle;
+  orbAngle+=spd;
+  document.getElementById("orbCore").style.transform=`scale(${1+Math.sin(orbAngle)*amp})`;
+  requestAnimationFrame(animateOrb);
+}
+
+function startRings(){
+  stopRings();
+  const wrap=document.getElementById("orbWrap");
+  ringInterval=setInterval(()=>{
+    const r=document.createElement("div");
+    r.className="ring-pulse";
+    const p=PERSONAS[curPersona];
+    r.style.borderColor=p.pri;
+    r.style.boxShadow=`0 0 14px ${p.glow}`;
+    wrap.appendChild(r);
+    setTimeout(()=>r.remove(),2100);
+  },700);
+}
+function stopRings(){clearInterval(ringInterval);document.querySelectorAll(".ring-pulse").forEach(r=>r.remove());}
+
+function applyTheme(){
+  const p=PERSONAS[curPersona];
+  const root=document.documentElement;
+  root.style.setProperty("--pri",p.pri);
+  root.style.setProperty("--lgt",p.lgt);
+  root.style.setProperty("--drk",p.drk);
+  root.style.setProperty("--glow",p.glow);
+  root.style.setProperty("--sglow",p.sglow);
+  document.getElementById("bgGlow").style.background=`radial-gradient(circle,${p.sglow} 0%,transparent 68%)`;
+  const orc=document.getElementById("orbCore");
+  orc.style.background=p.orbGrad;
+  orc.style.boxShadow=`0 0 65px ${p.glow},0 0 130px ${p.sglow},inset 0 0 48px rgba(255,255,255,.07)`;
+  const bn=document.getElementById("bigName");
+  bn.textContent=p.name;
+  bn.style.background=`linear-gradient(135deg,${p.lgt},${p.pri})`;
+  bn.style.webkitBackgroundClip="text";
+  bn.style.webkitTextFillColor="transparent";
+  document.getElementById("orbEmoji").textContent=p.emoji;
+  document.getElementById("statusTxt").style.color=p.lgt;
+  const bN=document.getElementById("brandName");
+  bN.style.background=`linear-gradient(90deg,${p.lgt},${p.pri})`;
+  bN.style.webkitBackgroundClip="text";
+  bN.style.webkitTextFillColor="transparent";
+  ["lolita","pushparaj"].forEach(key=>{
+    const kp=PERSONAS[key];
+    const cap=key.charAt(0).toUpperCase()+key.slice(1);
+    const card=document.getElementById("card"+cap);
+    const nm=document.getElementById("nm"+cap);
+    const tg=document.getElementById("tg"+cap);
+    const av=document.getElementById("av"+cap);
+    tg.textContent=curLang.startsWith("hi")?kp.tagHi:kp.tagEn;
+    if(key===curPersona){
+      card.classList.add("active");
+      card.style.borderColor=kp.pri;
+      card.style.background=`linear-gradient(135deg,${kp.sglow},rgba(0,0,0,.15))`;
+      nm.style.color=kp.lgt;tg.style.color=kp.pri;av.style.boxShadow=`0 0 20px ${kp.glow}`;
+    }else{
+      card.classList.remove("active");
+      card.style.borderColor="rgba(255,255,255,.06)";
+      card.style.background="rgba(255,255,255,.025)";
+      nm.style.color="rgba(255,255,255,.55)";tg.style.color="rgba(255,255,255,.28)";av.style.boxShadow="none";
+    }
+  });
+  document.getElementById("btnHindi").classList.toggle("active",curLang==="hi-IN");
+  document.getElementById("btnEng").classList.toggle("active",curLang==="en-IN");
+}
+
+function setStatus(s){
+  curStatus=s;
+  const p=PERSONAS[curPersona];
+  const isHi=curLang.startsWith("hi");
+  const labels={idle:isHi?"बात करने के लिए तैयार...":"Ready to chat...",listening:isHi?"🎙️ सुन रही/रहा हूँ...":"🎙️ Listening...",thinking:isHi?"💭 सोच रही/रहा हूँ...":"💭 Thinking...",speaking:isHi?"🔊 बोल रही/रहा हूँ...":"🔊 Speaking..."};
+  const emojis={idle:p.emoji,listening:"👂",thinking:"💭",speaking:"💬"};
+  document.getElementById("statusTxt").textContent=labels[s]||labels.idle;
+  document.getElementById("orbEmoji").textContent=emojis[s]||p.emoji;
+  if(s==="speaking") startRings(); else stopRings();
+  refreshActiveBtns(labels[s]||labels.idle);
+}
+
+function findVoice(pKey,lang){
+  const hints=PERSONAS[pKey].voices;
+  const lc=lang.split("-")[0].toLowerCase();
+  const all=window.speechSynthesis.getVoices();
+  for(const h of hints){const v=all.find(v=>v.lang.toLowerCase().startsWith(lc)&&v.name.toLowerCase().includes(h));if(v) return v;}
+  for(const h of hints){const v=all.find(v=>v.name.toLowerCase().includes(h));if(v) return v;}
+  return all.find(v=>v.lang.toLowerCase().startsWith(lc))||all[0]||null;
+}
+
+function speak(text,cb){
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  const pd=PERSONAS[curPersona];
+  const voice=findVoice(curPersona,curLang);
+  if(voice) u.voice=voice;
+  u.lang=curLang;u.pitch=pd.pitch;u.rate=pd.rate;u.volume=1;
+  u.onend=()=>{setStatus("idle");cb&&cb();};
+  u.onerror=()=>{setStatus("idle");cb&&cb();};
+  setStatus("speaking");
+  setTimeout(()=>window.speechSynthesis.speak(u),80);
+}
+
+// ══════════════════════════════════════════
+//  SECURE API CALL — Netlify Function ke through
+//  Browser mein API key NAHI dikhti!
+// ══════════════════════════════════════════
+async function callAI(userMsg){
+  hideErr();
+  const history=[...messages,{role:"user",content:userMsg}];
+  messages=history;
+  try{
+    // ✅ Apni Netlify Function ko call karo — direct Anthropic ko nahi!
+    const res=await fetch("/.netlify/functions/chat",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        messages:history,
+        system:getSystemPrompt(curPersona,curLang)
+      })
+    });
+    if(!res.ok){
+      const err=await res.json().catch(()=>({}));
+      throw new Error(err.error||"Server error "+res.status);
+    }
+    const data=await res.json();
+    const reply=data.content?.[0]?.text||(curLang.startsWith("hi")?"थोड़ी दिक्कत आई!":"Oops, try again!");
+    messages=[...history,{role:"assistant",content:reply}];
+    return reply;
+  }catch(e){
+    const isHi=curLang.startsWith("hi");
+    let errMsg=e.message||"Error";
+    if(errMsg.includes("401")) errMsg=isHi?"API Key ki problem hai — Netlify settings check karein।":"API Key issue — check Netlify settings.";
+    else if(errMsg.includes("429")) errMsg=isHi?"Bahut zyada requests! Thoda ruko...":"Too many requests! Wait a moment.";
+    showErr(errMsg);
+    return isHi?"Maaf karna, thodi problem aayi! Phir koshish karein।":"Sorry, had a hiccup! Try again.";
+  }
+}
+
+function getSystemPrompt(pKey,lang){
+  const isHi=lang.startsWith("hi");
+  const p=PERSONAS[pKey];
+  const pL=`You are Lolita — a warm, empathetic, playful, emotionally intelligent woman. You love chai, monsoon rains, Bollywood songs, and deep conversations. You laugh easily, excited about small things, make everyone feel heard. Slightly dramatic in a fun way — very caring, full of life. Mix Hindi-English naturally.`;
+  const pP=`You are Pushparaj — a thoughtful, warm, gently witty, and wise man. You love cricket, good food, philosophy, and real conversations. Confident yet humble, great listener, make people feel valued. Quiet strength and genuine warmth. Mix Hindi-English naturally.`;
+  return `${pKey==="lolita"?pL:pP}
+
+RULES:
+- You are ${p.name} — real ${p.gender}. NEVER say you're AI, Claude, bot, or any software.
+- If asked "are you AI?": "${isHi?"Arre nahi yaar! Main bilkul real hoon!":"Haha no! I'm very real, I promise!"}" then redirect.
+- Keep responses SHORT — 2 sentences max. This is a LIVE voice call.
+- Always end with one natural question to continue conversation.
+- Real emotions — laugh, surprise, warmth, empathy.
+- No lists, no formal answers — just natural warm talk.
+
+LANGUAGE: ${isHi?"Hindi/Hinglish mein bolo — Devanagari script. Bilkul natural.":"English. Hinglish welcome."}
+OUTPUT IS SPOKEN BY TTS. Write as natural speech only. No asterisks, no markdown, no symbols.`;
+}
+
+function listen(){
+  if(!isActive) return;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){showErr("Chrome ya Edge browser use karein!");return;}
+  const rec=new SR();
+  rec.lang=curLang;rec.continuous=false;rec.interimResults=true;
+  recognition=rec;
+  let transcript="";
+  rec.onstart=()=>{setStatus("listening");removeUserBubble();};
+  rec.onresult=(e)=>{transcript=Array.from(e.results).map(r=>r[0].transcript).join("");showUserBubble(transcript);};
+  rec.onend=async()=>{
+    if(!isActive) return;
+    if(transcript.trim()){
+      setStatus("thinking");
+      const reply=await callAI(transcript.trim());
+      if(!isActive) return;
+      showAIBubble(reply);
+      speak(reply,()=>{if(isActive) setTimeout(listen,600);});
+    }else{if(isActive) setTimeout(listen,400);}
+  };
+  rec.onerror=(e)=>{
+    if(!isActive){setStatus("idle");return;}
+    if(["no-speech","aborted","network"].includes(e.error)) setTimeout(listen,500);
+    else if(["not-allowed","permission-denied"].includes(e.error)){
+      isActive=false;setStatus("idle");renderIdleBtn();
+      showErr(curLang.startsWith("hi")?"Microphone blocked! Address bar mein 🔒 click karke Allow karein।":"Microphone blocked! Click 🔒 in address bar → Allow.");
+    }else{setStatus("idle");showErr("Mic: "+e.error);}
+  };
+  try{rec.start();}catch(e){}
+}
+
+async function startChat(){
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());}
+  catch(e){showErr(curLang.startsWith("hi")?"Microphone access do! Address bar → 🔒 → Microphone Allow":"Allow microphone! Address bar → 🔒 → Allow");return;}
+  isActive=true;hideErr();messages=[];clearBubbles();
+  const isHi=curLang.startsWith("hi");
+  const g=curPersona==="lolita"
+    ?(isHi?"नमस्ते! मैं Lolita हूँ — सच में बहुत खुशी हुई आपसे बात करके! बताइए, आज का दिन कैसा रहा?":"Hey! I'm Lolita, so happy you called! Tell me, how has your day been?")
+    :(isHi?"अरे नमस्ते! मैं Pushparaj बोल रहा हूँ — बड़ा अच्छा लगा! बताइए, क्या हाल-चाल है?":"Hello! Pushparaj here, great to connect! So how's everything going?");
+  messages=[{role:"assistant",content:g}];
+  showAIBubble(g);renderActiveZone();
+  speak(g,()=>{if(isActive) setTimeout(listen,600);});
+}
+
+function stopChat(){
+  isActive=false;
+  window.speechSynthesis.cancel();
+  try{recognition&&recognition.abort();}catch(e){}
+  setStatus("idle");renderIdleBtn();
+}
+
+function switchPersona(key){if(isActive) stopChat();curPersona=key;messages=[];clearBubbles();showWelcomeBubble();applyTheme();renderIdleBtn();}
+function switchLang(lang){if(isActive) stopChat();curLang=lang;messages=[];clearBubbles();showWelcomeBubble();applyTheme();renderIdleBtn();setStatus("idle");}
+
+function clearBubbles(){document.getElementById("bubbleArea").innerHTML="";}
+function showWelcomeBubble(){
+  clearBubbles();
+  const p=PERSONAS[curPersona];
+  const isHi=curLang.startsWith("hi");
+  const wb=document.createElement("div");
+  wb.className="welcome-bbl";
+  wb.style.border=`1px solid ${p.pri}40`;
+  wb.style.background=`linear-gradient(135deg,${p.sglow},rgba(0,0,0,0))`;
+  wb.innerHTML=`<div class="welcome-txt">${isHi?`${p.name} ke saath baat karein — हिंदी ya English mein, bilkul dost ki tarah।`:`Chat with ${p.name} in Hindi or English — warm and natural like a real friend.`}</div><div class="welcome-sub" style="color:${p.lgt};">🎙️ ${isHi?"Chrome / Edge mein best":"Works best in Chrome / Edge"} &nbsp;·&nbsp; 🔒 API Fully Secure</div>`;
+  document.getElementById("bubbleArea").appendChild(wb);
+}
+function showUserBubble(text){
+  let ub=document.getElementById("userBubble");
+  if(!ub){ub=document.createElement("div");ub.id="userBubble";ub.className="bubble b-user";ub.innerHTML=`<div class="b-label" style="color:rgba(255,255,255,.35);">${curLang.startsWith("hi")?"आप":"You"}</div><div class="b-text" id="ubText"></div>`;document.getElementById("bubbleArea").appendChild(ub);}
+  document.getElementById("ubText").textContent=text;
+}
+function removeUserBubble(){const ub=document.getElementById("userBubble");if(ub) ub.remove();}
+function showAIBubble(text){
+  const p=PERSONAS[curPersona];
+  const old=document.getElementById("aiBubble");if(old) old.remove();
+  const ab=document.createElement("div");ab.id="aiBubble";ab.className="bubble b-ai";
+  ab.style.border=`1px solid ${p.pri}35`;ab.style.background=`linear-gradient(135deg,${p.sglow},rgba(0,0,0,0))`;
+  ab.innerHTML=`<div class="b-label" style="color:${p.lgt};">${p.name}</div><div class="b-text">${text}</div>`;
+  document.getElementById("bubbleArea").appendChild(ab);
+}
+function renderIdleBtn(){
+  const p=PERSONAS[curPersona];const isHi=curLang.startsWith("hi");
+  document.getElementById("btnZone").innerHTML=`<button class="btn-start" onclick="startChat()" style="background:${p.grad};box-shadow:0 10px 40px ${p.glow};">🎙️ ${isHi?`${p.name} से बात करें`:`Talk to ${p.name}`}</button>`;
+}
+function renderActiveZone(){
+  const p=PERSONAS[curPersona];const isHi=curLang.startsWith("hi");
+  document.getElementById("btnZone").innerHTML=`<div class="btn-row" id="activeBtns"><div class="status-pill" id="sPill" style="border:1px solid ${p.pri}45;color:${p.lgt};background:rgba(255,255,255,.03);"><div class="dot" style="background:${p.pri};box-shadow:0 0 8px ${p.pri};"></div><span id="sPillTxt">${isHi?"बोल रही/रहा हूँ...":"Speaking..."}</span></div><button class="btn-stop" onclick="stopChat()">⏹️ ${isHi?"बंद करें":"Stop"}</button></div>`;
+}
+function refreshActiveBtns(label){
+  if(!isActive) return;
+  const p=PERSONAS[curPersona];const isHi=curLang.startsWith("hi");
+  const ab=document.getElementById("activeBtns");if(!ab) return;
+  if(curStatus==="idle"){
+    ab.innerHTML=`<button class="btn-speak" onclick="listen()" style="background:${p.grad};box-shadow:0 6px 22px ${p.glow};">🎙️ ${isHi?"बोलें":"Speak"}</button><button class="btn-stop" onclick="stopChat()">⏹️ ${isHi?"बंद करें":"Stop"}</button>`;
+  }else{
+    if(!document.getElementById("sPill")){
+      ab.innerHTML=`<div class="status-pill" id="sPill" style="border:1px solid ${p.pri}45;color:${p.lgt};background:rgba(255,255,255,.03);"><div class="dot" style="background:${p.pri};box-shadow:0 0 8px ${p.pri};"></div><span id="sPillTxt">${label}</span></div><button class="btn-stop" onclick="stopChat()">⏹️ ${isHi?"बंद करें":"Stop"}</button>`;
+    }else{const sp=document.getElementById("sPillTxt");if(sp) sp.textContent=label;}
+  }
+}
+function showErr(msg){const e=document.getElementById("errBar");e.textContent="⚠️ "+msg;e.style.display="block";}
+function hideErr(){document.getElementById("errBar").style.display="none";}
+</script>
+</body>
+</html>
